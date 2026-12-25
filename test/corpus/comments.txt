@@ -172,3 +172,48 @@ def a():
           (identifier)
           (list
             (integer)))))))
+
+================================================================================
+Less indented comment lines inside and after a block
+================================================================================
+
+def f():
+    if a:
+        x = 1
+# one
+    # two
+# three
+        y = 2
+# four
+    # five
+# six
+z = 3
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    (identifier)
+    (parameters)
+    (block
+      (if_statement
+        (identifier)
+        (block
+          (expression_statement
+            (assignment
+              (identifier)
+              (integer)))
+          (comment)
+          (comment)
+          (comment)
+          (expression_statement
+            (assignment
+              (identifier)
+              (integer)))))))
+  (comment)
+  (comment)
+  (comment)
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer))))

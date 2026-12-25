@@ -77,6 +77,10 @@ static inline void set_end_character(Delimiter *delimiter, int32_t character) {
 typedef struct {
     Array(uint16_t) indents;
     Array(Delimiter) delimiters;
+    // Comment lines between here and the next code line, and that line's indentation, as the last
+    // scan that read to it found them. Without this every comment reads to that line again.
+    uint32_t comments_ahead;
+    uint16_t next_indent;
 } Scanner;
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -183,6 +187,9 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
     bool found_end_of_line = false;
     uint32_t indent_length = 0;
     int32_t first_comment_indent_length = -1;
+    uint32_t comment_count = 0;
+    bool found_continuation = false;
+    bool at_known_comment = false;
     for (;;) {
         if (lexer->lookahead == '\n') {
             found_end_of_line = true;
@@ -197,6 +204,14 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
         } else if (lexer->lookahead == '\t') {
             indent_length += 8;
             skip(lexer);
+        } else if (lexer->lookahead == '#' && found_end_of_line && scanner->comments_ahead > 0 &&
+                   !valid_symbols[INDENT]) {
+            // Not used where an indent may come: that is where a block starts, and reading again
+            // there keeps a count left over from error recovery from hiding it.
+            first_comment_indent_length = (int32_t)indent_length;
+            indent_length = scanner->next_indent;
+            at_known_comment = true;
+            break;
         } else if (lexer->lookahead == '#' && (valid_symbols[INDENT] || valid_symbols[DEDENT] ||
                                                valid_symbols[NEWLINE])) {
             // If we haven't found an EOL yet,
@@ -217,6 +232,7 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
                     return false;
                 }
             }
+            comment_count++;
             while (lexer->lookahead && lexer->lookahead != '\n') {
                 skip(lexer);
             }
@@ -230,6 +246,7 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
             if (!found_end_of_line || (!valid_symbols[NEWLINE] && !valid_symbols[INDENT] && !can_dedent)) {
                 return false;
             }
+            found_continuation = true;
             skip(lexer);
             if (lexer->lookahead == '\r') {
                 skip(lexer);
@@ -246,6 +263,12 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
         } else {
             break;
         }
+    }
+
+    if (!at_known_comment) {
+        // The state is kept only if a token is returned.
+        scanner->comments_ahead = found_continuation || error_recovery_mode ? 0 : comment_count;
+        scanner->next_indent = indent_length > UINT16_MAX ? UINT16_MAX : (uint16_t)indent_length;
     }
 
     if (found_end_of_line) {
@@ -274,6 +297,17 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
             lexer->result_symbol = NEWLINE;
             return true;
         }
+    }
+
+    // No layout token comes before this comment. Lexing it here keeps the count of those ahead exact.
+    if (at_known_comment) {
+        while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+            advance(lexer);
+        }
+        lexer->mark_end(lexer);
+        scanner->comments_ahead--;
+        lexer->result_symbol = COMMENT;
+        return true;
     }
 
     if (first_comment_indent_length == -1 && valid_symbols[STRING_START]) {
@@ -344,6 +378,10 @@ unsigned tree_sitter_starlark_external_scanner_serialize(void *payload, char *bu
         delimiter_count = UINT8_MAX;
     }
     buffer[size++] = (char)delimiter_count;
+    memcpy(&buffer[size], &scanner->comments_ahead, sizeof(scanner->comments_ahead));
+    size += sizeof(scanner->comments_ahead);
+    memcpy(&buffer[size], &scanner->next_indent, sizeof(scanner->next_indent));
+    size += sizeof(scanner->next_indent);
 
     if (delimiter_count > 0) {
         memcpy(&buffer[size], scanner->delimiters.contents, delimiter_count);
@@ -366,11 +404,17 @@ void tree_sitter_starlark_external_scanner_deserialize(void *payload, const char
     array_delete(&scanner->delimiters);
     array_delete(&scanner->indents);
     array_push(&scanner->indents, 0);
+    scanner->comments_ahead = 0;
+    scanner->next_indent = 0;
 
     if (length > 0) {
         size_t size = 0;
 
         size_t delimiter_count = (uint8_t)buffer[size++];
+        memcpy(&scanner->comments_ahead, &buffer[size], sizeof(scanner->comments_ahead));
+        size += sizeof(scanner->comments_ahead);
+        memcpy(&scanner->next_indent, &buffer[size], sizeof(scanner->next_indent));
+        size += sizeof(scanner->next_indent);
         if (delimiter_count > 0) {
             array_reserve(&scanner->delimiters, delimiter_count);
             scanner->delimiters.size = delimiter_count;

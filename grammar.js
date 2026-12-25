@@ -450,8 +450,8 @@ export default grammar({
 
     line_continuation: (_) => token(seq("\\", choice(seq(optional("\r"), "\n"), "\0"))),
 
-    // Listed in `externals` too, so that the scanner always runs; it is
-    // still matched here as an ordinary token.
+    // Listed in `externals` too, so that the scanner always runs; it is matched here as an
+    // ordinary token unless the scanner already knows which code line follows.
     comment: (_) => token(seq("#", /.*/)),
   },
 });

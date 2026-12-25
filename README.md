@@ -27,12 +27,6 @@ operator, `is` and set literals does not parse. It also accepts the type annotat
 starlark-go allow, and Bazel's type syntax: `x: int` declarations, `type` aliases and generic `def f[T]()`. Rules that
 are not syntax, such as argument order and where `load` may appear, are not enforced.
 
-## Known limitations
-
-- Parsing is quadratic in a block of comment lines indented less than the code that follows them inside a block.
-  It only shows with thousands of lines: the scanner reads to the next code line to place a dedent and cannot keep
-  what it saw.
-
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:
