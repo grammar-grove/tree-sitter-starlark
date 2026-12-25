@@ -1,12 +1,5 @@
-// swift-tools-version:5.3
-
-import Foundation
+// swift-tools-version:5.6
 import PackageDescription
-
-var sources = ["src/parser.c"]
-if FileManager.default.fileExists(atPath: "src/scanner.c") {
-    sources.append("src/scanner.c")
-}
 
 let package = Package(
     name: "TreeSitterStarlark",
@@ -14,14 +7,17 @@ let package = Package(
         .library(name: "TreeSitterStarlark", targets: ["TreeSitterStarlark"]),
     ],
     dependencies: [
-        .package(name: "SwiftTreeSitter", url: "https://github.com/tree-sitter/swift-tree-sitter", from: "0.9.0"),
+        .package(url: "https://github.com/tree-sitter/swift-tree-sitter", from: "0.25.0"),
     ],
     targets: [
         .target(
             name: "TreeSitterStarlark",
             dependencies: [],
             path: ".",
-            sources: sources,
+            sources: [
+                "src/parser.c",
+                "src/scanner.c",
+            ],
             resources: [
                 .copy("queries")
             ],
@@ -31,7 +27,7 @@ let package = Package(
         .testTarget(
             name: "TreeSitterStarlarkTests",
             dependencies: [
-                "SwiftTreeSitter",
+                .product(name: "SwiftTreeSitter", package: "swift-tree-sitter"),
                 "TreeSitterStarlark",
             ],
             path: "bindings/swift/TreeSitterStarlarkTests"

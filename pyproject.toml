@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tree-sitter-starlark"
-description = "Starlark grammar for tree-sitter"
-version = "1.3.0"
+description = "Starlark grammar for tree-sitter, following the language spec"
+version = "2.0.0"
 keywords = ["incremental", "parsing", "tree-sitter", "starlark"]
 classifiers = [
   "Intended Audience :: Developers",
@@ -22,7 +22,7 @@ readme = "README.md"
 Homepage = "https://github.com/tree-sitter-grammars/tree-sitter-starlark"
 
 [project.optional-dependencies]
-core = ["tree-sitter~=0.24"]
+core = ["tree-sitter~=0.25"]
 
 [tool.cibuildwheel]
 build = "cp310-*"
