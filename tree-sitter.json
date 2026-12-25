@@ -5,12 +5,7 @@
       "name": "starlark",
       "camelcase": "Starlark",
       "scope": "source.bzl",
-      "file-types": [
-        "bzl",
-        "bazel",
-        "star",
-        "sky"
-      ],
+      "file-types": ["bzl", "bazel", "star", "sky"],
       "highlights": "queries/highlights.scm",
       "injections": "queries/injections.scm",
       "locals": "queries/locals.scm",
@@ -18,7 +13,7 @@
     }
   ],
   "metadata": {
-    "version": "2.0.0",
+    "version": "0.1.0",
     "license": "MIT",
     "description": "Starlark grammar for tree-sitter, following the language spec",
     "authors": [
@@ -31,17 +26,7 @@
       }
     ],
     "links": {
-      "repository": "https://github.com/tree-sitter-grammars/tree-sitter-starlark"
+      "repository": "https://github.com/grammar-grove/tree-sitter-starlark"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "java": false,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true,
-    "zig": false
   }
 }
