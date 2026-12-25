@@ -118,6 +118,10 @@
         "named": true
       },
       {
+        "type": "ellipsis",
+        "named": true
+      },
+      {
         "type": "false",
         "named": true
       },
@@ -244,7 +248,7 @@
       },
       "right": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "expression",
@@ -496,6 +500,10 @@
         },
         {
           "type": "return_statement",
+          "named": true
+        },
+        {
+          "type": "type_alias_statement",
           "named": true
         },
         {
@@ -904,6 +912,10 @@
           {
             "type": "expression",
             "named": true
+          },
+          {
+            "type": "expression_list",
+            "named": true
           }
         ]
       }
@@ -952,8 +964,23 @@
             "named": true
           }
         ]
+      },
+      "type_parameters": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_parameters",
+            "named": true
+          }
+        ]
       }
     }
+  },
+  {
+    "type": "identifier",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "if_clause",
@@ -1276,6 +1303,10 @@
           "named": true
         },
         {
+          "type": "type_alias_statement",
+          "named": true
+        },
+        {
           "type": "while_statement",
           "named": true
         }
@@ -1399,6 +1430,10 @@
         {
           "type": "expression",
           "named": true
+        },
+        {
+          "type": "expression_list",
+          "named": true
         }
       ]
     }
@@ -1457,10 +1492,6 @@
         "multiple": true,
         "required": true,
         "types": [
-          {
-            "type": "ellipsis",
-            "named": true
-          },
           {
             "type": "expression",
             "named": true
@@ -1526,6 +1557,58 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "type_alias_statement",
+    "named": true,
+    "fields": {
+      "left": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "right": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type",
+            "named": true
+          }
+        ]
+      },
+      "type_parameters": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_parameters",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "type_parameters",
+    "named": true,
+    "fields": {
+      "type_parameter": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "type",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -1864,10 +1947,6 @@
     "named": false
   },
   {
-    "type": "identifier",
-    "named": true
-  },
-  {
     "type": "if",
     "named": false
   },
@@ -1927,6 +2006,10 @@
   {
     "type": "true",
     "named": true
+  },
+  {
+    "type": "type",
+    "named": false
   },
   {
     "type": "while",

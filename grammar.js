@@ -46,6 +46,7 @@ export default grammar({
     [$.primary_expression, $.pattern],
     [$.tuple, $.tuple_pattern],
     [$.list, $.list_pattern],
+    [$.expression_list, $.subscript],
   ],
 
   supertypes: ($) => [$.expression, $.primary_expression, $.pattern, $.parameter],
@@ -89,6 +90,7 @@ export default grammar({
         $.pass_statement,
         $.break_statement,
         $.continue_statement,
+        $.type_alias_statement,
       ),
 
     // load("//pkg:file.bzl", "symbol", local = "symbol")
@@ -114,6 +116,16 @@ export default grammar({
 
     _expressions: ($) => choice($.expression, $.expression_list),
 
+    // `type Name[T] = ...`, in Bazel's type syntax.
+    type_alias_statement: ($) =>
+      seq(
+        "type",
+        field("left", $.identifier),
+        optional(field("type_parameters", $.type_parameters)),
+        "=",
+        field("right", $.type),
+      ),
+
     // ----------------------------------------------------------------------
     // Compound statements
 
@@ -134,7 +146,7 @@ export default grammar({
     else_clause: ($) => seq("else", ":", field("body", $._suite)),
 
     for_statement: ($) =>
-      seq("for", field("left", $._left_hand_side), "in", field("right", $.expression), ":", field("body", $._suite)),
+      seq("for", field("left", $._left_hand_side), "in", field("right", $._expressions), ":", field("body", $._suite)),
 
     while_statement: ($) => seq("while", field("condition", $.expression), ":", field("body", $._suite)),
 
@@ -142,11 +154,14 @@ export default grammar({
       seq(
         "def",
         field("name", $.identifier),
+        field("type_parameters", optional($.type_parameters)),
         field("parameters", $.parameters),
         optional(seq("->", field("return_type", $.type))),
         ":",
         field("body", $._suite),
       ),
+
+    type_parameters: ($) => seq("[", commaSep1(field("type_parameter", $.type)), optional(","), "]"),
 
     parameters: ($) => seq("(", optional($._parameters), ")"),
 
@@ -182,8 +197,10 @@ export default grammar({
     // a type is an ordinary expression, such as `list[str] | None`
     type: ($) => $.expression,
 
-    list_splat_pattern: ($) => seq("*", choice($.identifier, $.attribute, $.subscript)),
-    dictionary_splat_pattern: ($) => seq("**", choice($.identifier, $.attribute, $.subscript)),
+    list_splat_pattern: ($) =>
+      seq("*", choice($.identifier, alias($._soft_keyword, $.identifier), $.attribute, $.subscript)),
+    dictionary_splat_pattern: ($) =>
+      seq("**", choice($.identifier, alias($._soft_keyword, $.identifier), $.attribute, $.subscript)),
     keyword_separator: (_) => "*",
 
     _suite: ($) => choice(alias($._simple_statements, $.block), seq($._indent, $.block), alias($._newline, $.block)),
@@ -193,12 +210,14 @@ export default grammar({
     // ----------------------------------------------------------------------
     // Assignment targets
 
+    // `x: int` alone declares the type of a variable.
     assignment: ($) =>
       seq(
         field("left", $._left_hand_side),
-        optional(seq(":", field("type", $.type))),
-        "=",
-        field("right", $._right_hand_side),
+        choice(
+          seq("=", field("right", $._right_hand_side)),
+          seq(":", field("type", $.type), optional(seq("=", field("right", $._right_hand_side)))),
+        ),
       ),
 
     augmented_assignment: ($) =>
@@ -216,7 +235,15 @@ export default grammar({
     pattern_list: ($) => seq($.pattern, repeat1(seq(",", $.pattern))),
 
     pattern: ($) =>
-      choice($.identifier, $.tuple_pattern, $.list_pattern, $.list_splat_pattern, $.attribute, $.subscript),
+      choice(
+        $.identifier,
+        alias($._soft_keyword, $.identifier),
+        $.tuple_pattern,
+        $.list_pattern,
+        $.list_splat_pattern,
+        $.attribute,
+        $.subscript,
+      ),
 
     tuple_pattern: ($) => seq("(", optional($._patterns), ")"),
     list_pattern: ($) => seq("[", optional($._patterns), "]"),
@@ -241,6 +268,8 @@ export default grammar({
       choice(
         $.binary_operator,
         $.identifier,
+        alias($._soft_keyword, $.identifier),
+        $.ellipsis,
         $.string,
         $.integer,
         $.float,
@@ -329,12 +358,13 @@ export default grammar({
         seq(
           field("value", $.primary_expression),
           "[",
-          choice(field("subscript", $.slice), commaSep1(field("subscript", choice($.expression, $.ellipsis)))),
+          choice(field("subscript", $.slice), commaSep1(field("subscript", $.expression))),
           "]",
         ),
       ),
 
-    slice: ($) => seq(optional($.expression), ":", optional($.expression), optional(seq(":", optional($.expression)))),
+    slice: ($) =>
+      seq(optional($._expressions), ":", optional($.expression), optional(seq(":", optional($.expression)))),
 
     call: ($) => prec(PREC.call, seq(field("function", $.primary_expression), field("arguments", $.argument_list))),
 
@@ -349,7 +379,8 @@ export default grammar({
     list_splat: ($) => seq("*", $.expression),
     dictionary_splat: ($) => seq("**", $.expression),
 
-    keyword_argument: ($) => seq(field("name", $.identifier), "=", field("value", $.expression)),
+    keyword_argument: ($) =>
+      seq(field("name", choice($.identifier, alias($._soft_keyword, $.identifier))), "=", field("value", $.expression)),
 
     // ----------------------------------------------------------------------
     // Collections
@@ -379,6 +410,9 @@ export default grammar({
 
     // ----------------------------------------------------------------------
     // Literals
+
+    // `type` is a keyword only before the name in a type alias; elsewhere it names the builtin.
+    _soft_keyword: (_) => "type",
 
     ellipsis: (_) => "...",
 

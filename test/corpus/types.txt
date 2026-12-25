@@ -184,3 +184,80 @@ while x:
     (identifier)
     (block
       (break_statement))))
+
+================================================================================
+Variable declaration, type alias and generic function
+================================================================================
+
+x: int
+type Matrix[T] = list[list[T]]
+def first[T](x: list[T]) -> T:
+    return x[0]
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      left: (identifier)
+      type: (type
+        (identifier))))
+  (type_alias_statement
+    left: (identifier)
+    type_parameters: (type_parameters
+      type_parameter: (type
+        (identifier)))
+    right: (type
+      (subscript
+        value: (identifier)
+        subscript: (subscript
+          value: (identifier)
+          subscript: (identifier)))))
+  (function_definition
+    name: (identifier)
+    type_parameters: (type_parameters
+      type_parameter: (type
+        (identifier)))
+    parameters: (parameters
+      (typed_parameter
+        (identifier)
+        type: (type
+          (subscript
+            value: (identifier)
+            subscript: (identifier)))))
+    return_type: (type
+      (identifier))
+    body: (block
+      (return_statement
+        (subscript
+          value: (identifier)
+          subscript: (integer))))))
+
+================================================================================
+type as a name
+================================================================================
+
+type = type(x)
+f(type = 1, *type, **type)
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      (identifier)
+      (call
+        (identifier)
+        (argument_list
+          (identifier)))))
+  (expression_statement
+    (call
+      (identifier)
+      (argument_list
+        (keyword_argument
+          (identifier)
+          (integer))
+        (list_splat
+          (identifier))
+        (dictionary_splat
+          (identifier))))))

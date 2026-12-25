@@ -176,6 +176,14 @@
   "lambda"
 ] @keyword.function
 
+(type_alias_statement
+  "type" @keyword
+  left: (identifier) @type)
+
+(type_parameters
+  (type
+    (identifier) @type))
+
 (pass_statement) @keyword
 
 "return" @keyword.return

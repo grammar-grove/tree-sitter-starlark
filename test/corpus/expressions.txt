@@ -423,3 +423,34 @@ Unicode identifiers (reference parser differs)
       (binary_operator
         (identifier)
         (identifier)))))
+
+================================================================================
+Tuple as a loop iterable and a slice bound, and a bare ellipsis
+================================================================================
+
+for x in 1, 2:
+    pass
+a[1, 2:]
+b = ...
+
+--------------------------------------------------------------------------------
+
+(module
+  (for_statement
+    (identifier)
+    (expression_list
+      (integer)
+      (integer))
+    (block
+      (pass_statement)))
+  (expression_statement
+    (subscript
+      (identifier)
+      (slice
+        (expression_list
+          (integer)
+          (integer)))))
+  (expression_statement
+    (assignment
+      (identifier)
+      (ellipsis))))
