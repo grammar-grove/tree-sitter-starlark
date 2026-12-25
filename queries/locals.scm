@@ -95,6 +95,9 @@
     (identifier)
     (identifier) @definition.field))
 
+(type_alias_statement
+  left: (identifier) @definition.type)
+
 ;;; References
 
 (identifier) @reference
