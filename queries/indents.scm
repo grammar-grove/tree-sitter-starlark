@@ -2,6 +2,7 @@
   (list)
   (dictionary)
   (for_statement)
+  (while_statement)
   (if_statement)
   (parenthesized_expression)
   (dictionary_comprehension)

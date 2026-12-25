@@ -343,3 +343,73 @@ y = 1 + \
         (integer)
         (line_continuation)
         (integer)))))
+
+================================================================================
+Indentation wider than 255 columns
+================================================================================
+
+def f():
+    if x:
+                                                                                                                                                                                                                                                                                                            a()
+                                                                                                                                                                                                                                                                                                            b()
+    c()
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    (identifier)
+    (parameters)
+    (block
+      (if_statement
+        (identifier)
+        (block
+          (expression_statement
+            (call
+              (identifier)
+              (argument_list)))
+          (expression_statement
+            (call
+              (identifier)
+              (argument_list)))))
+      (expression_statement
+        (call
+          (identifier)
+          (argument_list))))))
+
+================================================================================
+A continuation line between statements
+================================================================================
+
+def f():
+    a
+\
+    b
+
+x = 1
+
+\
+
+y = 2
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (identifier))
+      (line_continuation)
+      (expression_statement
+        (identifier))))
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer)))
+  (line_continuation)
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer))))

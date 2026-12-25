@@ -1,0 +1,186 @@
+================================================================================
+Typed parameters and return type
+================================================================================
+
+def f(a: str, b: list[str] | None = None, *args: int, c: typing.Any, **kwargs: str) -> dict[str, list[str]]:
+    pass
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    (identifier)
+    (parameters
+      (typed_parameter
+        (identifier)
+        (type
+          (identifier)))
+      (typed_default_parameter
+        (identifier)
+        (type
+          (binary_operator
+            (subscript
+              (identifier)
+              (identifier))
+            (none)))
+        (none))
+      (typed_parameter
+        (list_splat_pattern
+          (identifier))
+        (type
+          (identifier)))
+      (typed_parameter
+        (identifier)
+        (type
+          (attribute
+            (identifier)
+            (identifier))))
+      (typed_parameter
+        (dictionary_splat_pattern
+          (identifier))
+        (type
+          (identifier))))
+    (type
+      (subscript
+        (identifier)
+        (identifier)
+        (subscript
+          (identifier)
+          (identifier))))
+    (block
+      (pass_statement))))
+
+================================================================================
+Typed assignment
+================================================================================
+
+x: int = 1
+y: "str" = "a"
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      (identifier)
+      (type
+        (identifier))
+      (integer)))
+  (expression_statement
+    (assignment
+      (identifier)
+      (type
+        (string
+          (string_start)
+          (string_content)
+          (string_end)))
+      (string
+        (string_start)
+        (string_content)
+        (string_end)))))
+
+================================================================================
+Ellipsis in a type
+================================================================================
+
+def f(a: tuple[str, ...], b: typing.Callable[..., int]):
+    pass
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    (identifier)
+    (parameters
+      (typed_parameter
+        (identifier)
+        (type
+          (subscript
+            (identifier)
+            (identifier)
+            (ellipsis))))
+      (typed_parameter
+        (identifier)
+        (type
+          (subscript
+            (attribute
+              (identifier)
+              (identifier))
+            (ellipsis)
+            (identifier)))))
+    (block
+      (pass_statement))))
+
+================================================================================
+Lambda parameters take no types
+================================================================================
+
+f = lambda x, y = 1: x
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      (identifier)
+      (lambda
+        (lambda_parameters
+          (identifier)
+          (default_parameter
+            (identifier)
+            (integer)))
+        (identifier)))))
+
+================================================================================
+Format strings
+================================================================================
+
+f"a {x} {y.z} {{literal}}"
+rf'\d{x}'
+"not {formatted}"
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (string
+      (string_start)
+      (string_content)
+      (interpolation
+        (identifier))
+      (string_content)
+      (interpolation
+        (attribute
+          (identifier)
+          (identifier)))
+      (string_content
+        (escape_interpolation)
+        (escape_interpolation))
+      (string_end)))
+  (expression_statement
+    (string
+      (string_start)
+      (string_content)
+      (interpolation
+        (identifier))
+      (string_end)))
+  (expression_statement
+    (string
+      (string_start)
+      (string_content)
+      (string_end))))
+
+================================================================================
+While loop
+================================================================================
+
+while x:
+    break
+
+--------------------------------------------------------------------------------
+
+(module
+  (while_statement
+    (identifier)
+    (block
+      (break_statement))))

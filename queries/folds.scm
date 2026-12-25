@@ -1,6 +1,7 @@
 [
   (function_definition)
   (for_statement)
+  (while_statement)
   (if_statement)
   (load_statement)
   (parameters)

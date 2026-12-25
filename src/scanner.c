@@ -26,6 +26,7 @@ typedef enum {
     Raw = 1 << 2,
     Triple = 1 << 3,
     Bytes = 1 << 4,
+    Format = 1 << 5,
 } Flags;
 
 typedef struct {
@@ -49,6 +50,10 @@ static inline int32_t end_character(Delimiter *delimiter) {
     }
     return 0;
 }
+
+static inline bool is_format(Delimiter *delimiter) { return delimiter->flags & Format; }
+
+static inline void set_format(Delimiter *delimiter) { delimiter->flags |= Format; }
 
 static inline void set_raw(Delimiter *delimiter) { delimiter->flags |= Raw; }
 
@@ -89,6 +94,11 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
         int32_t end_char = end_character(delimiter);
         bool has_content = false;
         while (lexer->lookahead) {
+            if (is_format(delimiter) && (lexer->lookahead == '{' || lexer->lookahead == '}')) {
+                lexer->mark_end(lexer);
+                lexer->result_symbol = STRING_CONTENT;
+                return has_content;
+            }
             if (lexer->lookahead == '\\') {
                 if (is_raw(delimiter)) {
                     // Step over the backslash.
@@ -199,6 +209,13 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
             }
             if (first_comment_indent_length == -1) {
                 first_comment_indent_length = (int32_t)indent_length;
+                // A comment indented at least as far as the block blocks a dedent, so when no
+                // indent or new line is accepted either, there is no token to find. Reading on
+                // would make a long comment block quadratic.
+                if (!valid_symbols[INDENT] && !valid_symbols[NEWLINE] && scanner->indents.size > 0 &&
+                    indent_length >= *array_back(&scanner->indents)) {
+                    return false;
+                }
             }
             while (lexer->lookahead && lexer->lookahead != '\n') {
                 skip(lexer);
@@ -206,6 +223,13 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
             skip(lexer);
             indent_length = 0;
         } else if (lexer->lookahead == '\\') {
+            // Skip the continuation only if a layout token can follow from here. Otherwise leave it
+            // to the lexer: reading past it would make a run of continuations quadratic.
+            bool can_dedent = valid_symbols[DEDENT] && scanner->indents.size > 0 &&
+                              indent_length < *array_back(&scanner->indents);
+            if (!found_end_of_line || (!valid_symbols[NEWLINE] && !valid_symbols[INDENT] && !can_dedent)) {
+                return false;
+            }
             skip(lexer);
             if (lexer->lookahead == '\r') {
                 skip(lexer);
@@ -229,17 +253,12 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
             uint16_t current_indent_length = *array_back(&scanner->indents);
 
             if (valid_symbols[INDENT] && indent_length > current_indent_length) {
-                array_push(&scanner->indents, indent_length);
+                array_push(&scanner->indents, indent_length > UINT16_MAX ? UINT16_MAX : (uint16_t)indent_length);
                 lexer->result_symbol = INDENT;
                 return true;
             }
 
-            bool next_tok_is_string_start = lexer->lookahead == '\"' || lexer->lookahead == '\'';
-
-            if ((valid_symbols[DEDENT] ||
-                 (!valid_symbols[NEWLINE] && !(valid_symbols[STRING_START] && next_tok_is_string_start) &&
-                  !within_brackets)) &&
-                indent_length < current_indent_length &&
+            if (valid_symbols[DEDENT] && indent_length < current_indent_length &&
 
                 // Wait to create a dedent token until we've consumed any
                 // comments
@@ -261,9 +280,11 @@ bool tree_sitter_starlark_external_scanner_scan(void *payload, TSLexer *lexer, c
         Delimiter delimiter = new_delimiter();
 
         bool has_flags = false;
-        // Prefixes: r, b, rb, br. The spec has no uppercase forms.
+        // Prefixes: r, b, rb, br, and the f, rf and fr of starlark-rust. There are no uppercase forms.
         while (lexer->lookahead) {
-            if (lexer->lookahead == 'r') {
+            if (lexer->lookahead == 'f') {
+                set_format(&delimiter);
+            } else if (lexer->lookahead == 'r') {
                 set_raw(&delimiter);
             } else if (lexer->lookahead == 'b') {
                 set_bytes(&delimiter);
@@ -330,8 +351,10 @@ unsigned tree_sitter_starlark_external_scanner_serialize(void *payload, char *bu
     size += delimiter_count;
 
     uint32_t iter = 1;
-    for (; iter < scanner->indents.size && size < TREE_SITTER_SERIALIZATION_BUFFER_SIZE; ++iter) {
-        buffer[size++] = (char)*array_get(&scanner->indents, iter);
+    for (; iter < scanner->indents.size && size + 2 <= TREE_SITTER_SERIALIZATION_BUFFER_SIZE; ++iter) {
+        uint16_t indent = *array_get(&scanner->indents, iter);
+        buffer[size++] = (char)(indent & 0xFF);
+        buffer[size++] = (char)(indent >> 8);
     }
 
     return size;
@@ -355,8 +378,9 @@ void tree_sitter_starlark_external_scanner_deserialize(void *payload, const char
             size += delimiter_count;
         }
 
-        for (; size < length; size++) {
-            array_push(&scanner->indents, (unsigned char)buffer[size]);
+        for (; size + 1 < length; size += 2) {
+            uint16_t indent = (uint16_t)((unsigned char)buffer[size] | ((unsigned char)buffer[size + 1] << 8));
+            array_push(&scanner->indents, indent);
         }
     }
 }

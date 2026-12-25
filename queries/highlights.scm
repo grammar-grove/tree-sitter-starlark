@@ -8,7 +8,22 @@
 (attribute
   attribute: (identifier) @field)
 
+;; Types
+
+(type
+  (identifier) @type)
+
+(type
+  (subscript
+    value: (identifier) @type))
+
 ;; Parameters and keyword arguments
+
+(typed_parameter
+  (identifier) @parameter)
+
+(typed_default_parameter
+  name: (identifier) @parameter)
 
 (parameters
   (identifier) @parameter)
@@ -45,7 +60,14 @@
 
 (string) @string
 
-(escape_sequence) @string.escape
+(interpolation
+  "{" @punctuation.special
+  "}" @punctuation.special)
+
+[
+  (escape_sequence)
+  (escape_interpolation)
+] @string.escape
 
 ; Docstrings
 (expression_statement
@@ -109,6 +131,7 @@
 [
   "-"
   "-="
+  "->"
   "!="
   "*"
   "*="
@@ -163,7 +186,10 @@
   "else"
 ] @conditional
 
-"for" @repeat
+[
+  "for"
+  "while"
+] @repeat
 
 [
   (break_statement)

@@ -18,6 +18,20 @@
 (default_parameter
   name: (identifier) @definition.parameter)
 
+(typed_parameter
+  (identifier) @definition.parameter)
+
+(typed_default_parameter
+  name: (identifier) @definition.parameter)
+
+(typed_parameter
+  (list_splat_pattern
+    (identifier) @definition.parameter))
+
+(typed_parameter
+  (dictionary_splat_pattern
+    (identifier) @definition.parameter))
+
 (parameters
   (list_splat_pattern
     (identifier) @definition.parameter))
