@@ -22,7 +22,8 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 ## Dialect
 
 The grammar follows the specification, so Python-only syntax such as `class`, `import`, `try`, decorators, `**` as an
-operator, `is` and set literals does not parse. It also accepts the type annotations and f-strings of
+operator, `is` and set literals does not parse, except that a `try` block of bare expressions is read as `name: type`
+declarations without an error. It also accepts the type annotations and f-strings of
 [starlark-rust](https://github.com/facebook/starlark-rust), used by Buck2, and the `while` loop that Tilt and
 starlark-go allow, and Bazel's type syntax: `x: int` declarations, `type` aliases and generic `def f[T]()`. Rules that
 are not syntax, such as argument order and where `load` may appear, are not enforced.
