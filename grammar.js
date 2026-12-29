@@ -37,6 +37,8 @@ const PREC = {
   call: 22,
 };
 
+const NEWLINE = /\r?\n|\r/;
+
 export default grammar({
   name: "starlark",
 
@@ -430,7 +432,7 @@ export default grammar({
       token.immediate(
         prec(
           1,
-          seq("\\", choice(/u[a-fA-F\d]{4}/, /U[a-fA-F\d]{8}/, /x[a-fA-F\d]{2}/, /\d{1,3}/, /\r?\n/, /['"abfrntv\\]/)),
+          seq("\\", choice(/u[a-fA-F\d]{4}/, /U[a-fA-F\d]{8}/, /x[a-fA-F\d]{2}/, /\d{1,3}/, NEWLINE, /['"abfrntv\\]/)),
         ),
       ),
 
@@ -448,11 +450,11 @@ export default grammar({
     false: (_) => "False",
     none: (_) => "None",
 
-    line_continuation: (_) => token(seq("\\", choice(seq(optional("\r"), "\n"), "\0"))),
+    line_continuation: (_) => token(seq("\\", choice(NEWLINE, "\0"))),
 
     // Listed in `externals` too, so that the scanner always runs; it is matched here as an
     // ordinary token unless the scanner already knows which code line follows.
-    comment: (_) => token(seq("#", /.*/)),
+    comment: (_) => token(seq("#", /[^\r\n]*/)),
   },
 });
 
